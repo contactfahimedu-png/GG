@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080d">
+<title>Nebula Cloud</title>
+<style>
+:root{--bg:#07080d;--card:#11131c;--card2:#171a26;--line:#222638;--txt:#e8eaf3;--mut:#8a90a8;--a:#7c5cff;--b:#22d3ee;--red:#ff5d73;--g:linear-gradient(135deg,#7c5cff,#22d3ee)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{min-height:100vh;background:radial-gradient(900px 500px at 85% -10%,#7c5cff22,transparent),radial-gradient(700px 400px at -10% 110%,#22d3ee18,transparent),var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hide{display:none!important}
+.btn{background:var(--g);color:#06070b;font-weight:700;padding:12px 20px;border-radius:14px;transition:.2s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line);font-weight:600}
+.btn.danger{background:var(--red);color:#fff}
+input.in{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;outline:0}
+input.in:focus{border-color:var(--a);box-shadow:0 0 0 3px #7c5cff33}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.panel{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px #0008}
+.panel h1{margin:0;font-size:24px}.panel p{margin:0;color:var(--mut);font-size:14px;line-height:1.5}
+.logo{width:52px;height:52px;border-radius:16px;background:var(--g);display:grid;place-items:center;font-size:26px;box-shadow:0 0 40px #7c5cff66}
+.err{color:var(--red);font-size:13px;min-height:16px}
+code{background:var(--card2);padding:2px 6px;border-radius:6px;font-size:12px;color:var(--b)}
+header{position:sticky;top:0;z-index:20;display:flex;gap:10px;align-items:center;padding:12px 16px;background:#07080dcc;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+header .logo{width:38px;height:38px;border-radius:12px;font-size:19px;flex:none}
+.search{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;outline:0}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--card2);border:1px solid var(--line);flex:none;overflow:hidden;font-weight:700}
+.avatar img{width:100%;height:100%;object-fit:cover}
+main{max-width:1200px;margin:0 auto;padding:16px 16px 120px}
+.quota{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:14px}
+.quota .row{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:8px}
+.bar{height:6px;border-radius:9px;background:var(--card2);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--g);border-radius:9px;transition:width .5s}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.tab{padding:8px 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:14px;white-space:nowrap}
+.tab.on{background:var(--g);color:#06070b;font-weight:700;border-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;position:relative;transition:.2s}
+.card:hover{border-color:var(--a);transform:translateY(-2px)}
+.thumb{aspect-ratio:16/10;background:var(--card2);display:grid;place-items:center;font-size:38px;position:relative;cursor:pointer;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.play{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:#000a;display:grid;place-items:center;font-size:12px}
+.meta{padding:10px 12px;display:flex;align-items:center;gap:8px}
+.meta div{min-width:0;flex:1}
+.nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:11px;color:var(--mut);margin-top:2px}
+.del{width:30px;height:30px;border-radius:9px;background:var(--card2);color:var(--red);flex:none}
+.empty{text-align:center;color:var(--mut);padding:60px 20px;border:2px dashed var(--line);border-radius:22px}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;background:var(--g);color:#06070b;font-size:30px;font-weight:700;box-shadow:0 10px 40px #7c5cff77;z-index:25}
+.drop{position:fixed;inset:0;z-index:60;background:#07080de6;display:grid;place-items:center;font-size:22px;border:3px dashed var(--a);margin:10px;border-radius:24px}
+.tray{position:fixed;left:12px;right:90px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;z-index:24;display:flex;flex-direction:column;gap:8px;max-height:40vh;overflow:auto}
+.up .t{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;gap:8px}.up .t span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modal{position:fixed;inset:0;z-index:50;background:#000b;backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
+.sheet{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.sheet h3{margin:0}.sheet p{margin:0;color:var(--mut);font-size:14px;word-break:break-word}
+.sheet .acts{display:flex;gap:10px;justify-content:flex-end}
+.menu button{width:100%;text-align:left;padding:14px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.player{position:fixed;inset:0;z-index:70;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.ptop{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.ptop .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ptop button{width:40px;height:40px;border-radius:50%;background:#ffffff1a;font-size:18px}
+.stage{flex:1;min-height:0;display:grid;place-items:center;background:#000}
+.stage video,.stage img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+.stage .big{font-size:80px}
+.ctrl{padding:10px 16px 18px;background:linear-gradient(transparent,#000)}
+.seek{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mut)}
+input[type=range]{flex:1;accent-color:var(--a);height:24px}
+.btns{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:6px}
+.btns button{width:46px;height:46px;border-radius:50%;background:#ffffff14;font-size:17px}
+.btns button.main{width:64px;height:64px;background:var(--g);color:#06070b;font-size:24px}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:10px 18px;border-radius:99px;z-index:99;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- LOCK -->
+<section id="lock" class="center hide"><form class="panel" id="lockForm" onsubmit="return false">
+  <div class="logo">&#9729;</div>
+  <h1 id="lockTitle">Unlock</h1><p id="lockMsg"></p>
+  <input class="in" id="pw1" type="password" placeholder="Password" autocomplete="current-password">
+  <input class="in hide" id="pw2" type="password" placeholder="Repeat password" autocomplete="new-password">
+  <div class="err" id="lockErr"></div>
+  <button class="btn" id="lockBtn">Unlock</button>
+</form></section>
+
+<!-- SETUP -->
+<section id="setup" class="center hide"><div class="panel">
+  <div class="logo">&#128273;</div>
+  <h1>Connect your Google Drive</h1>
+  <p>Paste your Google OAuth <b>Client ID</b>. Add this site address as an Authorized JavaScript origin: <code id="origin"></code></p>
+  <input class="in" id="cid" placeholder="xxxx.apps.googleusercontent.com">
+  <div class="err" id="setupErr"></div>
+  <button class="btn" id="saveCid">Save and continue</button>
+</div></section>
+
+<!-- CONNECT -->
+<section id="connect" class="center hide"><div class="panel">
+  <div class="logo">&#9729;</div>
+  <h1>Nebula Cloud</h1>
+  <p>Your private cloud, stored in your own Google Drive.</p>
+  <div class="err" id="connErr"></div>
+  <button class="btn" id="connBtn">Connect Google Drive</button>
+  <button class="btn ghost" id="connCid">Change Client ID</button>
+</div></section>
+
+<!-- APP -->
+<div id="app" class="hide">
+  <header>
+    <div class="logo">&#9729;</div>
+    <input class="search" id="search" placeholder="Search files">
+    <button class="avatar" id="avatar">?</button>
+  </header>
+  <main>
+    <div class="quota"><div class="row"><span id="qTxt">Storage</span><span id="qAcc"></span></div><div class="bar"><i id="qBar"></i></div></div>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-t="all">All</button><button class="tab" data-t="video">Videos</button><button class="tab" data-t="audio">Audio</button><button class="tab" data-t="image">Photos</button><button class="tab" data-t="file">Files</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+  <button class="fab" id="fab" aria-label="Upload">+</button>
+  <input type="file" id="picker" multiple hidden>
+  <div class="tray hide" id="tray"></div>
+  <div class="drop hide" id="drop">Drop files to upload</div>
+</div>
+
+<div id="modal" class="modal hide"></div>
+
+<div id="player" class="player hide">
+  <div class="ptop"><button id="pClose">&#10005;</button><div class="t" id="pTitle"></div><button id="pDel" style="color:#ff5d73">&#128465;</button></div>
+  <div class="stage" id="stage"></div>
+  <div class="ctrl" id="pCtrl">
+    <div class="seek"><span id="pCur">0:00</span><input type="range" id="pSeek" min="0" max="1000" value="0"><span id="pDur">0:00</span></div>
+    <div class="btns">
+      <button id="pPrev">&#9198;</button><button id="pBack">&#8634;</button>
+      <button class="main" id="pPlay">&#9654;</button>
+      <button id="pFwd">&#8635;</button><button id="pNext">&#9197;</button><button id="pFs">&#9974;</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=(s,e=document)=>e.querySelector(s), LS=localStorage, SS=sessionStorage;
+const S={token:'',exp:0,email:'',folder:'',files:[],tab:'all',q:'',tc:null,cur:null,queue:[],url:null,swOK:false};
+const SCOPE='https://www.googleapis.com/auth/drive.file';
+const API='https://www.googleapis.com/drive/v3/', UP='https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable';
+
+/* ---------- helpers ---------- */
+const show=id=>{['lock','setup','connect','app'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id))};
+const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bytes=n=>{n=+n||0;const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]};
+const kind=m=>!m?'file':m.startsWith('video')?'video':m.startsWith('audio')?'audio':m.startsWith('image')?'image':'file';
+const icon={video:'&#127916;',audio:'&#127925;',image:'&#128444;',file:'&#128196;'};
+const tm=s=>{s=Math.max(0,s|0);return (s/60|0)+':'+String(s%60).padStart(2,'0')};
+function dlg({title,msg='',input=null,ok='OK',danger=false,cancel=true}){return new Promise(res=>{
+  const m=$('#modal');m.innerHTML=`<form class="sheet"><h3>${esc(title)}</h3>${msg?`<p>${esc(msg)}</p>`:''}${input?`<input class="in" type="${input}" id="dIn" autocomplete="off">`:''}<div class="acts">${cancel?'<button type="button" class="btn ghost" id="dNo">Cancel</button>':''}<button class="btn ${danger?'danger':''}">${esc(ok)}</button></div></form>`;
+  m.classList.remove('hide');const f=$('form',m),i=$('#dIn');if(i)i.focus();
+  const done=v=>{m.classList.add('hide');m.innerHTML='';res(v)};
+  f.onsubmit=e=>{e.preventDefault();done(input?i.value:true)};
+  if(cancel)$('#dNo').onclick=()=>done(null);
+})}
+
+/* ---------- password lock ---------- */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function hashPw(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},k,256))}
+async function setPw(pw){const salt=crypto.getRandomValues(new Uint8Array(16));LS.mc_pw=b64(salt)+'.'+await hashPw(pw,salt)}
+async function checkPw(pw){const [s,h]=(LS.mc_pw||'').split('.');return s&&await hashPw(pw,unb64(s))===h}
+function showLock(){
+  show('lock');const first=!LS.mc_pw;
+  $('#lockTitle').textContent=first?'Create a password':'Welcome back';
+  $('#lockMsg').textContent=first?'This password protects the app on this device.':'Enter your password to open your cloud.';
+  $('#pw2').classList.toggle('hide',!first);$('#lockBtn').textContent=first?'Create and enter':'Unlock';
+  $('#pw1').value=$('#pw2').value='';$('#lockErr').textContent='';$('#pw1').focus();
+}
+$('#lockBtn').onclick=async()=>{
+  const p=$('#pw1').value,e=$('#lockErr');
+  if(!LS.mc_pw){
+    if(p.length<4)return e.textContent='Use at least 4 characters.';
+    if(p!==$('#pw2').value)return e.textContent='Passwords do not match.';
+    await setPw(p);boot();
+  }else if(await checkPw(p))boot();else e.textContent='Wrong password.';
+};
+
+/* ---------- Google auth ---------- */
+function loadGIS(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('Could not load Google sign-in. Check your internet.'));document.head.appendChild(s)})}
+async function initTC(){await loadGIS();S.tc=google.accounts.oauth2.initTokenClient({client_id:LS.mc_cid,scope:SCOPE,callback:()=>{}})}
+function auth(prompt,hint){return new Promise((res,rej)=>{
+  S.tc.callback=r=>{if(r.error)return rej(new Error(r.error));S.token=r.access_token;S.exp=Date.now()+(r.expires_in-90)*1000;SS.mc_t=JSON.stringify({t:S.token,e:S.exp});pushToken();res()};
+  S.tc.error_callback=e=>rej(new Error(e.type||'popup_closed'));
+  S.tc.requestAccessToken({prompt,hint:hint||undefined});
+})}
+async function ensure(){if(Date.now()<S.exp)return;try{await auth('',S.email)}catch(e){show('connect');throw e}}
+async function api(path,opt={}){await ensure();const r=await fetch(API+path,{...opt,headers:{Authorization:'Bearer '+S.token,...(opt.headers||{})}});
+  if(!r.ok)throw new Error('Drive error '+r.status);return r.status===204?null:r.json()}
+function pushToken(){if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({token:S.token})}
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',async e=>{if(e.data==='need-token'){try{await ensure()}catch{}pushToken()}})}
+
+async function enterApp(){
+  show('app');
+  const a=await api('about?fields=user(displayName,emailAddress,photoLink),storageQuota');
+  S.email=a.user.emailAddress;SS.mc_e=S.email;
+  $('#avatar').innerHTML=a.user.photoLink?`<img src="${esc(a.user.photoLink)}" referrerpolicy="no-referrer" alt="">`:esc(S.email[0].toUpperCase());
+  $('#qAcc').textContent=S.email;
+  const q=a.storageQuota,used=+q.usage,lim=+q.limit;
+  $('#qTxt').textContent=lim?`${bytes(used)} of ${bytes(lim)} used`:`${bytes(used)} used`;
+  $('#qBar').style.width=lim?Math.min(100,used/lim*100)+'%':'8%';
+  // find or create app folder
+  const f=await api('files?q='+encodeURIComponent("name='Nebula Cloud' and mimeType='application/vnd.google-apps.folder' and trashed=false")+'&fields=files(id)');
+  if(f.files.length)S.folder=f.files[0].id;
+  else S.folder=(await api('files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Nebula Cloud',mimeType:'application/vnd.google-apps.folder'})})).id;
+  await refresh();
+}
+async function refresh(){
+  let all=[],tok='';
+  do{const r=await api('files?q='+encodeURIComponent(`'${S.folder}' in parents and trashed=false`)+'&orderBy=createdTime desc&pageSize=200&fields=nextPageToken,files(id,name,mimeType,size,createdTime,thumbnailLink)'+(tok?'&pageToken='+tok:''));
+    all=all.concat(r.files);tok=r.nextPageToken}while(tok);
+  S.files=all;render();
+}
+
+/* ---------- render ---------- */
+function visible(){const q=S.q.toLowerCase();return S.files.filter(f=>(S.tab==='all'||kind(f.mimeType)===S.tab)&&f.name.toLowerCase().includes(q))}
+function render(){
+  const list=visible();
+  $('#grid').innerHTML=list.length?list.map(f=>{const k=kind(f.mimeType);
+    return `<div class="card" data-id="${f.id}"><div class="thumb" data-open="${f.id}">${k==='image'||k==='video'?`<img src="${esc((f.thumbnailLink||'').replace(/=s\d+$/,'=s400'))}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()" alt="">`:''}<span>${icon[k]}</span>${k==='video'||k==='audio'?'<div class="play">&#9654;</div>':''}</div>
+    <div class="meta"><div><div class="nm">${esc(f.name)}</div><div class="sub">${bytes(f.size)} &middot; ${new Date(f.createdTime).toLocaleDateString()}</div></div><button class="del" data-del="${f.id}">&#128465;</button></div></div>`}).join('')
+  :`<div class="empty" style="grid-column:1/-1"><div style="font-size:44px">&#9729;</div><p>${S.files.length?'No matching files.':'Nothing here yet. Tap + or drop files to upload.'}</p></div>`;
+}
+$('#grid').onclick=e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');if(o)openFile(o.dataset.open);if(d)delFile(d.dataset.del)};
+$('#tabs').onclick=e=>{const t=e.target.closest('.tab');if(!t)return;S.tab=t.dataset.t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));render()};
+$('#search').oninput=e=>{S.q=e.target.value;render()};
+
+async function delFile(id){
+  const f=S.files.find(x=>x.id===id);
+  if(!await dlg({title:'Delete file?',msg:f.name+' will be permanently deleted from your Drive.',ok:'Delete',danger:true}))return;
+  try{await api('files/'+id,{method:'DELETE'});S.files=S.files.filter(x=>x.id!==id);render();toast('Deleted')}catch(e){toast(e.message)}
+}
+
+/* ---------- upload (resumable, parallel, with progress) ---------- */
+let queueUp=[],running=0;
+function addUploads(files){[...files].forEach(f=>queueUp.push(f));pump()}
+function pump(){
+  while(running<3&&queueUp.length){
+    const f=queueUp.shift();running++;
+    const tray=$('#tray');tray.classList.remove('hide');
+    const row=document.createElement('div');row.className='up';
+    row.innerHTML=`<div class="t"><span>${esc(f.name)}</span><span>0%</span></div><div class="bar"><i></i></div>`;tray.appendChild(row);
+    uploadOne(f,p=>{row.querySelector('i').style.width=p+'%';row.querySelector('.t span:last-child').textContent=p+'%'})
+      .then(()=>{row.querySelector('.t span:last-child').textContent='Done'}).catch(()=>{row.querySelector('.t span:last-child').textContent='Failed'})
+      .finally(()=>{running--;setTimeout(()=>{row.remove();if(!tray.children.length)tray.classList.add('hide')},1800);if(!running&&!queueUp.length)refresh();pump()});
+  }
+}
+async function uploadOne(file,onp){
+  await ensure();
+  const type=file.type||'application/octet-stream';
+  const init=await fetch(UP,{method:'POST',headers:{Authorization:'Bearer '+S.token,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':type,'X-Upload-Content-Length':file.size},body:JSON.stringify({name:file.name,parents:[S.folder]})});
+  if(!init.ok)throw new Error('init');
+  const loc=init.headers.get('Location');
+  return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('PUT',loc);x.setRequestHeader('Content-Type',type);
+    x.upload.onprogress=e=>e.lengthComputable&&onp(Math.round(e.loaded/e.total*100));
+    x.onload=()=>x.status<300?res():rej(new Error('upload'));x.onerror=()=>rej(new Error('network'));x.send(file)});
+}
+$('#fab').onclick=()=>$('#picker').click();
+$('#picker').onchange=e=>{addUploads(e.target.files);e.target.value=''};
+let dc=0;
+addEventListener('dragenter',e=>{e.preventDefault();if(!$('#app').classList.contains('hide')){dc++;$('#drop').classList.remove('hide')}});
+addEventListener('dragleave',e=>{dc--;if(dc<=0){dc=0;$('#drop').classList.add('hide')}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dc=0;$('#drop').classList.add('hide');if(e.dataTransfer.files.length)addUploads(e.dataTransfer.files)});
+
+/* ---------- player ---------- */
+let media=null,tick=null;
+async function openFile(id){
+  const f=S.files.find(x=>x.id===id),k=kind(f.mimeType);
+  S.cur=id;S.queue=S.files.filter(x=>['video','audio'].includes(kind(x.mimeType))&&(S.tab==='all'||kind(x.mimeType)===S.tab||true));
+  $('#pTitle').textContent=f.name;$('#player').classList.remove('hide');document.body.style.overflow='hidden';
+  const stage=$('#stage');stage.innerHTML='<div class="big">&#8987;</div>';
+  const isM=k==='video'||k==='audio';
+  $('#pCtrl').classList.toggle('hide',!isM);
+  try{await ensure();pushToken();
+    if(S.url){URL.revokeObjectURL(S.url);S.url=null}
+    let src;
+    if(k==='image'||!(isM&&navigator.serviceWorker&&navigator.serviceWorker.controller)){
+      const r=await fetch(API+'files/'+id+'?alt=media',{headers:{Authorization:'Bearer '+S.token}});
+      if(!r.ok)throw new Error('Cannot load file');S.url=URL.createObjectURL(await r.blob());src=S.url;
+    }else src='stream/'+id;
+    if(k==='image'){stage.innerHTML=`<img src="${src}" alt="">`;return}
+    if(!isM){stage.innerHTML=`<div style="text-align:center"><div class="big">&#128196;</div><p><a style="color:var(--b)" download="${esc(f.name)}" href="${src}">Download ${esc(f.name)}</a></p></div>`;return}
+    stage.innerHTML=k==='video'?'<video id="m" playsinline autoplay></video>':'<div class="big">&#127925;</div><audio id="m" autoplay></audio>';
+    media=$('#m');media.src=src;bindMedia();
+  }catch(e){stage.innerHTML='<p>'+esc(e.message)+'</p>'}
+}
+function bindMedia(){
+  const seek=$('#pSeek'),pl=$('#pPlay');
+  media.onloadedmetadata=()=>$('#pDur').textContent=tm(media.duration);
+  media.ontimeupdate=()=>{if(media.duration){seek.value=media.currentTime/media.duration*1000;$('#pCur').textContent=tm(media.currentTime)}};
+  media.onplay=()=>pl.innerHTML='&#10074;&#10074;';media.onpause=()=>pl.innerHTML='&#9654;';
+  media.onended=()=>step(1);
+  clearInterval(tick);tick=setInterval(()=>ensure().then(pushToken).catch(()=>{}),600000);
+}
+function step(d){const i=S.queue.findIndex(x=>x.id===S.cur),n=S.queue[i+d];if(n)openFile(n.id);else if(d>0)toast('End of list')}
+function closePlayer(){if(media){media.pause();media.removeAttribute('src');media.load();media=null}clearInterval(tick);$('#stage').innerHTML='';$('#player').classList.add('hide');document.body.style.overflow='';if(document.fullscreenElement)document.exitFullscreen()}
+$('#pClose').onclick=closePlayer;
+$('#pPlay').onclick=()=>media&&(media.paused?media.play():media.pause());
+$('#pBack').onclick=()=>media&&(media.currentTime-=10);$('#pFwd').onclick=()=>media&&(media.currentTime+=10);
+$('#pPrev').onclick=()=>step(-1);$('#pNext').onclick=()=>step(1);
+$('#pSeek').oninput=e=>media&&media.duration&&(media.currentTime=e.target.value/1000*media.duration);
+$('#pFs').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('#player').requestFullscreen?.();
+$('#pDel').onclick=async()=>{const id=S.cur;closePlayer();await delFile(id)};
+addEventListener('keydown',e=>{if($('#player').classList.contains('hide')||!media)return;
+  if(e.code==='Space'){e.preventDefault();$('#pPlay').click()}else if(e.key==='ArrowRight')media.currentTime+=10;else if(e.key==='ArrowLeft')media.currentTime-=10;else if(e.key==='Escape')closePlayer()});
+
+/* ---------- account menu ---------- */
+$('#avatar').onclick=()=>{
+  const m=$('#modal');m.innerHTML=`<div class="sheet menu"><h3>Account</h3><p>${esc(S.email)}</p>
+  <button id="mSwitch">&#128257; Switch Google Drive</button><button id="mCid">&#128273; Change Client ID</button><button id="mPw">&#128274; Change password</button><button id="mLock">&#9209; Lock now</button><button id="mOut">&#10060; Disconnect</button><button id="mX" style="text-align:center">Close</button></div>`;
+  m.classList.remove('hide');const close=()=>{m.classList.add('hide');m.innerHTML=''};
+  $('#mX').onclick=close;
+  $('#mSwitch').onclick=async()=>{close();try{await auth('select_account');await enterApp()}catch(e){if(e.message!=='popup_closed')toast('Could not switch: '+e.message)}};
+  $('#mCid').onclick=()=>{close();$('#cid').value=LS.mc_cid||'';show('setup')};
+  $('#mPw').onclick=async()=>{close();const o=await dlg({title:'Current password',input:'password',ok:'Next'});if(o===null)return;if(!await checkPw(o))return toast('Wrong password');
+    const n=await dlg({title:'New password',input:'password',ok:'Save'});if(n&&n.length>=4){await setPw(n);toast('Password changed')}else if(n!==null)toast('Too short')};
+  $('#mLock').onclick=()=>{close();S.token='';S.exp=0;SS.clear();location.reload()};
+  $('#mOut').onclick=()=>{close();if(S.token)google.accounts.oauth2.revoke(S.token);S.token='';S.exp=0;SS.clear();show('connect')};
+};
+
+/* ---------- setup + connect ---------- */
+$('#origin').textContent=location.origin;
+$('#saveCid').onclick=async()=>{
+  const v=$('#cid').value.trim();
+  if(!/\.apps\.googleusercontent\.com$/.test(v))return $('#setupErr').textContent='That does not look like a valid Client ID.';
+  LS.mc_cid=v;S.tc=null;await boot(true);
+};
+$('#connCid').onclick=()=>{$('#cid').value=LS.mc_cid||'';show('setup')};
+$('#connBtn').onclick=async()=>{
+  $('#connErr').textContent='';
+  try{await auth('select_account');await enterApp()}catch(e){$('#connErr').textContent='Connection failed: '+e.message;show('connect')}
+};
+
+/* ---------- boot ---------- */
+async function boot(skipSW){
+  if(!LS.mc_cid){show('setup');return}
+  try{
+    if(!S.tc)await initTC();
+    if('serviceWorker' in navigator&&!skipSW){try{await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready}catch{}}
+    const t=SS.mc_t&&JSON.parse(SS.mc_t);
+    if(t&&t.e>Date.now()){S.token=t.t;S.exp=t.e;S.email=SS.mc_e||'';pushToken();await enterApp()}else show('connect');
+  }catch(e){show('connect');$('#connErr').textContent=e.message}
+}
+showLock();
+</script>
+</body>
+</html>
