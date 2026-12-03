@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e1118">
 <title>Nebula Cloud</title>
 <style>
@@ -97,6 +97,56 @@ h2{font:600 24px var(--serif);margin:6px 0 14px;display:flex;align-items:baselin
 .fab{bottom:calc(84px + env(safe-area-inset-bottom));right:16px;width:56px;padding:0;font-size:26px}.fab span{display:none}.tray{left:12px;bottom:calc(150px + env(safe-area-inset-bottom))}
 .vol{display:none}.pop{right:8px;bottom:110px}.grid.list .thumb{width:120px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<style>
+/* ===== Premium mobile-first theme ===== */
+:root{--bg:#07080d;--s1:#11141d;--s2:#191d29;--ln:#ffffff14;--tx:#f4f1ea;--mu:#8d96aa;--ac:#ff8f9c;--ac2:#ffb36b;--grad:linear-gradient(135deg,#ff8f9c,#ffb36b);--r:22px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;overflow-x:hidden;overscroll-behavior-y:none}
+body{overflow-x:hidden;min-height:100dvh;-webkit-font-smoothing:antialiased;
+ background:radial-gradient(900px 500px at 85% -10%,#ff8f9c26,transparent 60%),radial-gradient(700px 500px at -10% 30%,#6c7bff1f,transparent 60%),var(--bg) fixed}
+img,video{-webkit-user-drag:none;user-select:none}
+.btn,.lg,.fab{background:var(--grad)}
+.btn{box-shadow:0 8px 24px #ff8f9c33}
+.panel,.sheet{background:#11141dcc;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--ln);border-radius:28px;box-shadow:0 30px 80px #000a}
+.top{background:#07080dc0;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border-bottom:1px solid var(--ln)}
+.search{background:#ffffff0d;border:1px solid var(--ln);min-height:46px}
+.ib{background:#ffffff0d;border:1px solid var(--ln)}
+h2{font-size:26px;letter-spacing:-.3px}
+.card{background:linear-gradient(180deg,#161a26,#0f121a);border:1px solid var(--ln);border-radius:var(--r);box-shadow:0 10px 30px #0006;transition:transform .2s,border-color .2s}
+.card:active{transform:scale(.97)}
+.thumb{background:linear-gradient(135deg,#1d2231,#12151f)}
+.thumb:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,#000a);pointer-events:none}
+.thumb em{z-index:2;backdrop-filter:blur(8px);background:#0009}
+.pr{background:var(--grad);z-index:2;height:4px}
+.nm{font-size:14px}.meta{padding:12px 6px 12px 14px}
+.more{width:40px;height:40px}
+.bar i,.sk .pg{background:var(--grad)}
+.fab{box-shadow:0 14px 40px #ff8f9c55;font-size:15px}
+.quota{background:#ffffff0a;border:1px solid var(--ln);border-radius:16px;padding:12px 14px}
+.pb{width:44px;height:44px}.pb.main{background:var(--grad);width:52px;height:52px;font-size:19px;box-shadow:0 8px 24px #ff8f9c44}
+.pop{background:#0d1018ee;border-radius:22px}
+.chips button{padding:8px 13px}
+@media(max-width:820px){
+ body{padding-bottom:0}
+ #app{padding-bottom:96px}
+ .side{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border:1px solid var(--ln);border-radius:26px;background:#10131bd9;backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 18px 50px #000b}
+ #nav button{border-radius:20px;padding:9px 2px;font-size:10.5px;min-height:50px;transition:background .2s,color .2s}
+ #nav button span{font-size:19px}
+ #nav button.on{background:#ff8f9c1f;color:var(--ac)}
+ .top{padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+ body{padding-top:0}
+ main{padding:14px 14px 130px}
+ .grid{gap:14px 12px}
+ .thumb{aspect-ratio:4/3}
+ .fab{bottom:calc(92px + env(safe-area-inset-bottom));right:16px;width:58px;height:58px}
+ .tray{bottom:calc(160px + env(safe-area-inset-bottom));left:14px;right:14px;width:auto;max-width:none;background:#10131bee;backdrop-filter:blur(20px);border-radius:20px}
+ .ptop{padding-left:10px;padding-right:10px}.pbot{padding-left:12px;padding-right:12px}
+ .r2{justify-content:space-between}.r2 .tt{margin:0 6px;font-size:12.5px}
+ .pop{left:12px;right:12px;width:auto;bottom:130px}
+ .toast{top:calc(70px + env(safe-area-inset-top));max-width:90vw;text-align:center}
+ .modal{align-items:end;padding:10px}.sheet{max-width:none;border-radius:28px}
+}
 </style>
 </head>
 <body>
@@ -325,29 +375,56 @@ function fileMenu(id){
     ({open:()=>openFile(id),fav:()=>toggleFav(id),ren:()=>renFile(id),dl:()=>dlFile(id),del:()=>delFile(id)})[a]?.()};
 }
 
-/* ---------- upload (resumable, parallel, with progress) ---------- */
-let queueUp=[],running=0;
+/* ---------- upload (boosted: parallel files, chunked + auto-resume, wake lock) ---------- */
+let queueUp=[],running=0,wl=null;
+const BOOST=()=>LS.mc_boost!=='0';
+async function wakeL(on){try{if(on&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>wl=null}else if(!on&&wl){await wl.release();wl=null}}catch{}}
 function addUploads(files){[...files].forEach(f=>queueUp.push(f));pump()}
 function pump(){
-  while(running<3&&queueUp.length){
-    const f=queueUp.shift();running++;
+  while(running<(BOOST()?6:3)&&queueUp.length){
+    const f=queueUp.shift();running++;wakeL(true);
     const tray=$('#tray');tray.classList.remove('hide');
     const row=document.createElement('div');row.className='up';
     row.innerHTML=`<div class="t"><span>${esc(f.name)}</span><span>0%</span></div><div class="bar"><i></i></div>`;tray.appendChild(row);
     uploadOne(f,p=>{row.querySelector('i').style.width=p+'%';row.querySelector('.t span:last-child').textContent=p+'%'})
       .then(()=>{row.querySelector('.t span:last-child').textContent='Done'}).catch(()=>{row.querySelector('.t span:last-child').textContent='Failed'})
-      .finally(()=>{running--;setTimeout(()=>{row.remove();if(!tray.children.length)tray.classList.add('hide')},1800);if(!running&&!queueUp.length)refresh();pump()});
+      .finally(()=>{running--;setTimeout(()=>{row.remove();if(!tray.children.length)tray.classList.add('hide')},1800);if(!running&&!queueUp.length){wakeL(false);refresh()}pump()});
   }
 }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function xsend(method,url,headers,body,onp){return new Promise(res=>{const x=new XMLHttpRequest();x.open(method,url);for(const k in headers)x.setRequestHeader(k,headers[k]);
+  if(onp)x.upload.onprogress=e=>e.lengthComputable&&onp(e.loaded);
+  x.onload=()=>res(x);x.onerror=()=>res(null);x.ontimeout=()=>res(null);x.send(body)})}
 async function uploadOne(file,onp){
+  const type=file.type||'application/octet-stream',size=file.size;
+  const pct=n=>onp(Math.min(99,Math.round(n/Math.max(size,1)*100)));
+  /* small files: one single request (saves 2 round trips) */
+  if(size<=5*1048576){
+    for(let t=0;t<4;t++){await ensure();
+      const body=new Blob(['--nb\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',JSON.stringify({name:file.name,parents:[S.folder]}),'\r\n--nb\r\nContent-Type: '+type+'\r\n\r\n',file,'\r\n--nb--']);
+      const x=await xsend('POST','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{Authorization:'Bearer '+S.token,'Content-Type':'multipart/related; boundary=nb'},body,pct);
+      if(x&&x.status<300){onp(100);return}await sleep(800*(t+1))}
+    throw new Error('upload');
+  }
+  /* large files: resumable, big chunks, auto-retry and resume */
   await ensure();
-  const type=file.type||'application/octet-stream';
-  const init=await fetch(UP,{method:'POST',headers:{Authorization:'Bearer '+S.token,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':type,'X-Upload-Content-Length':file.size},body:JSON.stringify({name:file.name,parents:[S.folder]})});
+  const init=await fetch(UP,{method:'POST',headers:{Authorization:'Bearer '+S.token,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':type,'X-Upload-Content-Length':size},body:JSON.stringify({name:file.name,parents:[S.folder]})});
   if(!init.ok)throw new Error('init');
-  const loc=init.headers.get('Location');
-  return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('PUT',loc);x.setRequestHeader('Content-Type',type);
-    x.upload.onprogress=e=>e.lengthComputable&&onp(Math.round(e.loaded/e.total*100));
-    x.onload=()=>x.status<300?res():rej(new Error('upload'));x.onerror=()=>rej(new Error('network'));x.send(file)});
+  const loc=init.headers.get('Location'),CH=(BOOST()?32:8)*1048576;
+  let off=0,fails=0;
+  while(off<size){
+    await ensure();
+    const end=Math.min(off+CH,size),base=off;
+    const x=await xsend('PUT',loc,{'Content-Range':`bytes ${off}-${end-1}/${size}`},file.slice(off,end),l=>pct(base+l));
+    if(x&&(x.status===200||x.status===201)){onp(100);return}
+    if(x&&x.status===308){off=end;fails=0;pct(off);continue}
+    if(++fails>6)throw new Error('upload');
+    await sleep(700*fails);
+    const q=await xsend('PUT',loc,{'Content-Range':`bytes */${size}`},null);
+    if(q&&(q.status===200||q.status===201)){onp(100);return}
+    if(q&&q.status===308){const r=q.getResponseHeader('Range');const m=r&&r.match(/-(\d+)$/);off=m?+m[1]+1:off}
+  }
+  onp(100);
 }
 $('#fab').onclick=()=>$('#picker').click();
 $('#picker').onchange=e=>{addUploads(e.target.files);e.target.value=''};
@@ -389,11 +466,12 @@ async function openFile(id){
     }else src='stream/'+id;
     if(k==='image'){stage.innerHTML=`<img src="${src}" alt="">`;return}
     if(!m){stage.innerHTML=`<div style="text-align:center"><div class="big">&#128196;</div><p><a style="color:var(--ac)" download="${esc(f.name)}" href="${src}">Download ${esc(f.name)}</a></p></div>`;return}
-    stage.innerHTML=k==='video'?'<video id="m" playsinline autoplay></video>':`<div class="aud"><div class="disc">&#9835;</div><p>${esc(f.name)}</p></div><audio id="m" autoplay></audio>`;
+    stage.innerHTML=k==='video'?'<video id="m" playsinline autoplay disableremoteplayback x-webkit-airplay="deny" controlslist="noremoteplayback nodownload"></video>':`<div class="aud"><div class="disc">&#9835;</div><p>${esc(f.name)}</p></div><audio id="m" autoplay disableremoteplayback x-webkit-airplay="deny" controlslist="noremoteplayback"></audio>`;
     media=$('#m');media.src=src;bindMedia(f);
   }catch(e){stage.innerHTML='<p>'+esc(e.message)+'</p>'}
 }
 function bindMedia(f){
+  media.disableRemotePlayback=true;media.setAttribute('disableremoteplayback','');
   media.volume=pref.vol;media.muted=!!pref.mute;media.defaultPlaybackRate=media.playbackRate=pref.rate;media.loop=!!pref.loop;paintVol();markRate();
   media.onloadedmetadata=()=>{$('#pDur').textContent=tm(media.duration);const p=POS()[S.cur];if(p&&p[0]>5&&p[0]<media.duration-8){media.currentTime=p[0];toast('Resumed at '+tm(p[0]))}};
   media.ontimeupdate=()=>{const d=media.duration;if(!d||sk.dragging)return;paint(media.currentTime/d);$('#pCur').textContent=tm(media.currentTime);if(Date.now()-lastSave>3000)savePos()};
@@ -458,9 +536,10 @@ addEventListener('keydown',e=>{if(P.classList.contains('hide')||e.target.matches
 /* ---------- account menu ---------- */
 $('#avatar').onclick=()=>{
   const m=$('#modal');m.innerHTML=`<div class="sheet menu"><h3>Account</h3><p>${esc(S.email)}</p>
-  <button id="mSwitch">&#128257; Switch Google Drive</button><button id="mCid">&#128273; Change Client ID</button><button id="mPw">&#128274; Change password</button><button id="mSync">&#128279; Copy sync code</button><button id="mLock">&#9209; Lock now</button><button id="mOut">&#10060; Disconnect</button><button id="mX" style="text-align:center">Close</button></div>`;
+  <button id="mSwitch">&#128257; Switch Google Drive</button><button id="mCid">&#128273; Change Client ID</button><button id="mPw">&#128274; Change password</button><button id="mSync">&#128279; Copy sync code</button><button id="mBoost">&#9889; Boost upload: ${LS.mc_boost==='0'?'Off':'On'}</button><button id="mLock">&#9209; Lock now</button><button id="mOut">&#10060; Disconnect</button><button id="mX" style="text-align:center">Close</button></div>`;
   m.classList.remove('hide');const close=()=>{m.classList.add('hide');m.innerHTML=''};
   $('#mX').onclick=close;
+  $('#mBoost').onclick=()=>{LS.mc_boost=LS.mc_boost==='0'?'1':'0';close();toast('Boost upload '+(LS.mc_boost==='0'?'off':'on'))};
   $('#mSwitch').onclick=async()=>{close();try{await auth('select_account');await enterApp()}catch(e){if(e.message!=='popup_closed')toast('Could not switch: '+e.message)}};
   $('#mCid').onclick=()=>{close();$('#cid').value=LS.mc_cid||'';show('setup')};
   $('#mPw').onclick=async()=>{close();const o=await dlg({title:'Current password',input:'password',ok:'Next'});if(o===null)return;if(!await checkPw(o))return toast('Wrong password');
