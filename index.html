@@ -200,6 +200,7 @@ html[data-theme=light] :is(.search,.ib,.quota,.crumb button,.selbar button,.up .
 html[data-theme=light] .crumb button.cur{background:var(--grad)}html[data-theme=light] .thumb{background:#ece7dc}
 html[data-theme=light] .player{--tx:#f4f1ea;--mu:#9aa0ad;--ln:#ffffff22}
 </style>
+<style>.fold.vault{border-color:var(--ac)}.fold.vault .i{color:var(--ac)}#pastebar button:first-of-type{background:var(--grad);color:var(--on)}#pastebar button .i{margin-right:6px}</style>
 </head>
 <body>
 
@@ -254,7 +255,7 @@ html[data-theme=light] .player{--tx:#f4f1ea;--mu:#9aa0ad;--ln:#ffffff22}
   <button class="fab" id="fab" aria-label="Upload">+<span> Upload</span></button>
   <input type="file" id="picker" multiple hidden><input type="file" id="camIn" accept="image/*,video/*" capture="environment" hidden><input type="file" id="bkIn" accept=".json" hidden>
   <div class="tray hide" id="tray"></div>
-  <div class="selbar hide" id="selbar"></div><div class="mini hide" id="mini"><b id="mT"></b><button class="pb" id="mP"></button><button class="pb" id="mN" data-ic="next"></button><button class="pb" id="mC" data-ic="close"></button></div>
+  <div class="selbar hide" id="selbar"></div><div class="selbar hide" id="pastebar"></div><div class="mini hide" id="mini"><b id="mT"></b><button class="pb" id="mP"></button><button class="pb" id="mN" data-ic="next"></button><button class="pb" id="mC" data-ic="close"></button></div>
   <div class="drop hide" id="drop">Drop files to upload</div>
 </div>
 
@@ -286,7 +287,7 @@ html[data-theme=light] .player{--tx:#f4f1ea;--mu:#9aa0ad;--ln:#ffffff22}
 
 <script>
 const $=(s,e=document)=>e.querySelector(s), LS=localStorage, SS=sessionStorage;
-const S={token:'',exp:0,email:'',folder:'',root:'',path:[],folders:[],vault:'',files:[],tab:'all',q:'',sort:LS.mc_sort||'new',list:LS.mc_list==='1',loading:false,tc:null,cur:null,url:null,sel:new Set(),selMode:false,trash:[]};
+const S={token:'',exp:0,email:'',folder:'',root:'',path:[],folders:[],vault:'',files:[],tab:'all',q:'',sort:LS.mc_sort||'new',list:LS.mc_list==='1',loading:false,tc:null,cur:null,url:null,sel:new Set(),clip:null,selMode:false,trash:[]};
 // Paste your Client ID between the quotes to skip the setup screen completely
 const DEFAULT_CLIENT_ID='248869235120-i2cqn90kcc2dvvp6um6lsimdn28cnf2k.apps.googleusercontent.com';
 if(!LS.mc_cid&&DEFAULT_CLIENT_ID)LS.mc_cid=DEFAULT_CLIENT_ID;
@@ -303,7 +304,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const bytes=n=>{n=+n||0;const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]};
 const kind=m=>!m?'file':m.startsWith('video')?'video':m.startsWith('audio')?'audio':m.startsWith('image')?'image':'file';
 const isM=f=>['video','audio'].includes(kind(f.mimeType));
-const IC={home:'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',video:'M23 7l-7 5 7 5V7z M3 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',music:'M9 18V5l12-2v13 M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',image:'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21',file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6',star:'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z',trash:'M3 6h18 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6',close:'M18 6L6 18 M6 6l12 12',play:'M6 4l14 8-14 8z',pause:'M6 4h4v16H6z M14 4h4v16h-4z',prev:'M19 20L9 12l10-8z M5 19V5',next:'M5 4l10 8-10 8z M19 5v14',volume:'M11 5L6 9H2v6h4l5 4z M15.5 8.5a5 5 0 0 1 0 7',mute:'M11 5L6 9H2v6h4l5 4z M22 9l-6 6 M16 9l6 6',sliders:'M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6',download:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3',full:'M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3',pip:'M21 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4 M13 13h8v8h-8z',lock:'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',check:'M5 12l5 5 9-10',select:'M4 4h16v16H4z M8 12l3 3 5-6',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',camera:'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',shuffle:'M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5',repeat:'M17 1l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 23l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3',moon:'M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z',grid:'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z',refresh:'M3 12a9 9 0 0 1 15-6.7L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-15 6.7L3 16 M3 21v-5h5'};
+const IC={home:'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',video:'M23 7l-7 5 7 5V7z M3 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',music:'M9 18V5l12-2v13 M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',image:'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21',file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6',star:'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z',trash:'M3 6h18 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6',close:'M18 6L6 18 M6 6l12 12',play:'M6 4l14 8-14 8z',pause:'M6 4h4v16H6z M14 4h4v16h-4z',prev:'M19 20L9 12l10-8z M5 19V5',next:'M5 4l10 8-10 8z M19 5v14',volume:'M11 5L6 9H2v6h4l5 4z M15.5 8.5a5 5 0 0 1 0 7',mute:'M11 5L6 9H2v6h4l5 4z M22 9l-6 6 M16 9l6 6',sliders:'M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6',download:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3',full:'M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3',pip:'M21 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4 M13 13h8v8h-8z',lock:'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',check:'M5 12l5 5 9-10',select:'M4 4h16v16H4z M8 12l3 3 5-6',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',camera:'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',shuffle:'M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5',repeat:'M17 1l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 23l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3',moon:'M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z',copy:'M9 9h11v11H9z M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',scissors:'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.1 15.9 M14.5 14.5L20 20 M8.1 8.1L12 12',clipboard:'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M9 2h6v4H9z',grid:'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z',refresh:'M3 12a9 9 0 0 1 15-6.7L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-15 6.7L3 16 M3 21v-5h5'};
 const ic=(n,f)=>`<svg class="i" viewBox="0 0 24 24"${f||n==='play'||n==='pause'?' fill="currentColor"':''}><path d="${IC[n]}"/></svg>`;
 document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
 const icon={video:ic('video'),audio:ic('music'),image:ic('image'),file:ic('file')};
@@ -342,7 +343,7 @@ $('#lockBtn').onclick=async()=>{
 $('#lockSync').onclick=async()=>{const c=await dlg({title:'Paste sync code',msg:'Copy it from Account > Copy sync code on a device that is already set up.',input:'text',ok:'Use'});if(c&&c.trim().includes('.')){LS.mc_pw=c.trim();showLock();toast('Sync code saved')}};
 $('#lockBio').onclick=async()=>{try{await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:unb64(LS.mc_bio)}],userVerification:'required',timeout:60000}});boot()}catch{$('#lockErr').textContent='Fingerprint failed. Use your password.'}};
 async function enableBio(){try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Nebula Cloud'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'owner',displayName:'Owner'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});LS.mc_bio=b64(c.rawId);toast('Fingerprint unlock on')}catch{toast('Not supported on this device')}}
-let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>3e5&&!running&&!$('#app').classList.contains('hide')){S.token='';SS.clear();location.reload()}});
+let hid=0;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hid&&Date.now()-hid>3e4&&S.path.some(x=>x.name==='Private vault')&&!running)goPath(0);if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>3e5&&!running&&!$('#app').classList.contains('hide')){S.token='';SS.clear();location.reload()}});
 
 const isStd=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 let dip=null;
@@ -390,15 +391,22 @@ async function refresh(){
   const v=all.find(f=>f.mimeType===FM&&f.name==='.vault');if(S.folder===S.root)S.vault=v?v.id:S.vault;
   S.folders=all.filter(f=>f.mimeType===FM&&f!==v);S.files=all.filter(f=>f.mimeType!==FM);S.loading=false;render();
 }
+async function gapi(path,method,body){await ensure();const r=await fetch(API+path,{method,headers:{Authorization:'Bearer '+S.token,'Content-Type':'application/json'},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return j}
+function clipSet(ids,mode){S.clip={ids:[...ids],mode,from:S.folder};clearSel();render();toast((mode==='cut'?'Cut':'Copied')+' '+ids.length+'. Open a folder and tap Paste here')}
+function pasteUI(){const b=$('#pastebar'),on=!!S.clip&&S.tab==='all';b.classList.toggle('hide',!on);if(on)b.innerHTML=`<span>${S.clip.ids.length} ${S.clip.mode==='cut'?'cut':'copied'}</span><button data-a="paste">${ic('clipboard')}Paste here</button><button data-a="clr">${ic('close')}</button>`}
+$('#pastebar').onclick=async e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;if(a==='clr'){S.clip=null;return render()}
+  const c=S.clip;if(c.mode==='cut'&&c.from===S.folder)return toast('Already in this folder');toast('Pasting...');let ok=0,er='';
+  for(const id of c.ids){try{if(c.mode==='cut')await gapi('files/'+id+'?addParents='+S.folder+'&removeParents='+c.from+'&fields=id','PATCH');else await gapi('files/'+id+'/copy?fields=id','POST',{parents:[S.folder]});ok++}catch(x){er=x.message}}
+  if(c.mode==='cut')S.clip=null;toast(ok+' pasted'+(er?' - '+er:''));S.loading=true;refresh()};
 function goPath(i){S.path=S.path.slice(0,i+1);S.folder=S.path[i].id;S.loading=true;clearSel();refresh()}
 function enterFolder(id){const f=S.folders.find(x=>x.id===id);if(!f)return;S.path.push({id,name:f.name});S.folder=id;S.loading=true;clearSel();refresh()}
 async function newFolder(){const n=await dlg({title:'New folder',input:'text',ok:'Create'});if(!n||!n.trim())return;
   try{await api('files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n.trim(),mimeType:FM,parents:[S.folder]})});refresh()}catch(e){toast(e.message)}}
 function sheet(html,fn){const m=$('#modal');m.innerHTML='<div class="sheet menu">'+html+'<button data-a="x" style="text-align:center">Close</button></div>';m.classList.remove('hide');
-  m.onclick=e=>{const b=e.target.closest('[data-a]'),a=b&&b.dataset.a;if(!a&&e.target!==m)return;m.classList.add('hide');m.innerHTML='';m.onclick=null;if(a==='mv')return moveFiles([id]);if(a==='sh')return shareLink(id);if(a==='ush')return unshare(id);if(fn&&a&&a!=='x')fn(a,b.dataset)}}
+  m.onclick=e=>{const b=e.target.closest('[data-a]'),a=b&&b.dataset.a;if(!a&&e.target!==m)return;m.classList.add('hide');m.innerHTML='';m.onclick=null;if(fn&&a&&a!=='x')fn(a,b.dataset)}}
 function crumbUI(){const c=$('#crumb');if(S.tab!=='all'||S.q){c.innerHTML='';return}
-  c.innerHTML=`<div class="crumb">${S.path.map((p,i)=>`<button data-p="${i}"${i===S.path.length-1?' class="cur"':''}>${esc(p.name)}</button>`).join('<i>&rsaquo;</i>')}<span></span><button data-a="nf">${ic('folder')} Folder</button><button data-a="cam" aria-label="Camera">${ic('camera')}</button></div>`+(S.folders.length?`<div class="folds">${S.folders.map(f=>`<div class="fold" data-fold="${f.id}">${ic('folder')}<span>${esc(f.name)}</span></div>`).join('')}</div>`:'')}
-$('#crumb').onclick=e=>{const b=e.target.closest('button,.fold');if(!b)return;if(b.dataset.p!==undefined)return goPath(+b.dataset.p);if(b.dataset.a==='nf')return newFolder();if(b.dataset.a==='cam')return $('#camIn').click();if(b.dataset.fold)enterFolder(b.dataset.fold)};
+  c.innerHTML=`<div class="crumb">${S.path.map((p,i)=>`<button data-p="${i}"${i===S.path.length-1?' class="cur"':''}>${esc(p.name)}</button>`).join('<i>&rsaquo;</i>')}<span></span><button data-a="nf">${ic('folder')} Folder</button><button data-a="cam" aria-label="Camera">${ic('camera')}</button></div>`+(S.folders.length||S.path.length===1?`<div class="folds">${S.path.length===1?`<div class="fold vault" data-vault="1">${ic('lock')}<span>Private vault</span></div>`:''}${S.folders.map(f=>`<div class="fold" data-fold="${f.id}">${ic('folder')}<span>${esc(f.name)}</span></div>`).join('')}</div>`:'')}
+$('#crumb').onclick=e=>{const b=e.target.closest('button,.fold');if(!b)return;if(b.dataset.p!==undefined)return goPath(+b.dataset.p);if(b.dataset.a==='nf')return newFolder();if(b.dataset.a==='cam')return $('#camIn').click();if(b.dataset.vault)return vault();if(b.dataset.fold)enterFolder(b.dataset.fold)};
 $('#crumb').oncontextmenu=e=>{const f=e.target.closest('.fold');if(!f)return;e.preventDefault();folderMenu(f.dataset.fold)};
 $('#camIn').onchange=e=>{addUploads(e.target.files);e.target.value=''};
 function folderMenu(id){const f=S.folders.find(x=>x.id===id);sheet(`<h3>${esc(f.name)}</h3><button data-a="r">Rename</button><button data-a="d" style="color:var(--red)">Move to Trash</button>`,async a=>{
@@ -406,7 +414,7 @@ function folderMenu(id){const f=S.folders.find(x=>x.id===id);sheet(`<h3>${esc(f.
   else if(await dlg({title:'Trash folder?',msg:'Files inside will be hidden too.',ok:'Trash',danger:true})){await patch(id,{trashed:true});refresh()}})}
 function moveFiles(ids){const t=[];if(S.path.length>1){const q=S.path[S.path.length-2];t.push({id:q.id,name:'.. '+q.name})}S.folders.forEach(f=>t.push(f));if(!t.length)return toast('Create a folder first');
   sheet('<h3>Move to...</h3>'+t.map(f=>`<button data-a="mv" data-id="${f.id}">${ic('folder')} ${esc(f.name)}</button>`).join(''),async(a,d)=>{
-    await Promise.all(ids.map(i=>api('files/'+i+'?addParents='+d.id+'&removeParents='+S.folder+'&fields=id',{method:'PATCH'}).catch(()=>0)));S.files=S.files.filter(x=>!ids.includes(x.id));clearSel();render();toast('Moved')})}
+    let ok=0,er='';for(const i of ids){try{await gapi('files/'+i+'?addParents='+d.id+'&removeParents='+S.folder+'&fields=id','PATCH');ok++}catch(x){er=x.message}}S.files=S.files.filter(x=>!(ids.includes(x.id)&&ok));clearSel();toast(ok+' moved'+(er?' - '+er:''));S.loading=true;refresh()})}
 async function shareLink(id){if(!await dlg({title:'Create share link?',msg:'Anyone with the link will be able to view this file.',ok:'Create'}))return;
   try{await api('files/'+id+'/permissions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'reader',type:'anyone'})});const r=await api('files/'+id+'?fields=webViewLink');
     if(navigator.share){try{await navigator.share({url:r.webViewLink});return}catch{}}try{await navigator.clipboard.writeText(r.webViewLink)}catch{}toast('Link copied')}catch(e){toast(e.message)}}
@@ -435,7 +443,7 @@ function render(){
   g.innerHTML=S.loading?'<div class="card sk"><div class="thumb"></div><div class="meta"><div><div class="nm">&nbsp;</div></div></div></div>'.repeat(8)
    :list.length?list.map(f=>card(f,FV,PS)).join('')
    :`<div class="empty"><div style="font-size:44px">${S.tab==='fav'?'&#9733;':'&#9729;'}</div><p>${S.files.length?(S.tab==='fav'?'Star a file from its menu and it will show up here.':'Nothing matches that search.'):'Your vault is empty. Tap Upload or drop files here.'}</p></div>`;
-crumbUI();selUI();
+crumbUI();pasteUI();selUI();
 }
 const onGrid=e=>{const o=e.target.closest('[data-open]'),m=e.target.closest('[data-more]');if(o)(S.selMode||S.tab==='trash')?toggleSel(o.dataset.open):openFile(o.dataset.open);if(m)fileMenu(m.dataset.more)};
 $('#grid').onclick=onGrid;$('#contRow').onclick=onGrid;
@@ -459,10 +467,10 @@ async function dlFile(id){
 }
 function fileMenu(id){
   const f=S.files.find(x=>x.id===id),m=$('#modal'),st=FAV().includes(id);
-  m.innerHTML=`<div class="sheet menu"><h3>${esc(f.name)}</h3><button data-a="open">${ic('play')} Open</button><button data-a="fav">${st?'&#9734; Remove star':'&#9733; Add star'}</button><button data-a="mv">Move to folder</button><button data-a="sh">Share link</button><button data-a="ush">Stop sharing</button><button data-a="ren">&#9998; Rename</button><button data-a="dl">&#11015; Download</button><button data-a="del" style="color:var(--red)">Move to Trash</button><button data-a="x" style="text-align:center">Close</button></div>`;
+  m.innerHTML=`<div class="sheet menu"><h3>${esc(f.name)}</h3><button data-a="open">${ic('play')} Open</button><button data-a="fav">${st?'&#9734; Remove star':'&#9733; Add star'}</button><button data-a="cut">Cut</button><button data-a="copy">Copy</button><button data-a="mv">Move to folder</button><button data-a="sh">Share link</button><button data-a="ush">Stop sharing</button><button data-a="ren">&#9998; Rename</button><button data-a="dl">&#11015; Download</button><button data-a="del" style="color:var(--red)">Move to Trash</button><button data-a="x" style="text-align:center">Close</button></div>`;
   m.classList.remove('hide');
   m.onclick=e=>{const a=e.target.dataset.a;if(!a&&e.target!==m)return;m.classList.add('hide');m.innerHTML='';m.onclick=null;
-    ({open:()=>openFile(id),fav:()=>toggleFav(id),ren:()=>renFile(id),dl:()=>dlFile(id),del:()=>delFile(id)})[a]?.()};
+    ({open:()=>openFile(id),fav:()=>toggleFav(id),ren:()=>renFile(id),dl:()=>dlFile(id),del:()=>delFile(id),mv:()=>moveFiles([id]),sh:()=>shareLink(id),ush:()=>unshare(id),cut:()=>clipSet([id],'cut'),copy:()=>clipSet([id],'copy')})[a]?.()};
 }
 
 
@@ -470,7 +478,7 @@ const trashTab=()=>S.tab==='trash';
 function toggleSel(id){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);if(!S.sel.size&&!trashTab())S.selMode=false;render()}
 function clearSel(){S.sel.clear();S.selMode=false}
 function selUI(){const b=$('#selbar'),n=S.sel.size,on=S.selMode||trashTab();document.body.classList.toggle('selmode',on);b.classList.toggle('hide',!(on&&n));
- b.innerHTML=`<span>${n} selected</span>`+(trashTab()?'<button data-a="rest">Restore</button><button data-a="purge" class="d">Delete forever</button>':`<button data-a="mv">${ic('folder')}</button><button data-a="fav">${ic('star')}</button><button data-a="dl">${ic('download')}</button><button data-a="trash" class="d">${ic('trash')}</button>`)+`<button data-a="x">${ic('close')}</button>`}
+ b.innerHTML=`<span>${n} selected</span>`+(trashTab()?'<button data-a="rest">Restore</button><button data-a="purge" class="d">Delete forever</button>':`<button data-a="cut">${ic('scissors')}</button><button data-a="copy">${ic('copy')}</button><button data-a="fav">${ic('star')}</button><button data-a="dl">${ic('download')}</button><button data-a="trash" class="d">${ic('trash')}</button>`)+`<button data-a="x">${ic('close')}</button>`}
 $('#selBtn').onclick=()=>{S.selMode=!S.selMode;if(!S.selMode)S.sel.clear();render()};
 $('#grid').oncontextmenu=e=>{const c=e.target.closest('[data-open]');if(!c)return;e.preventDefault();S.selMode=true;toggleSel(c.dataset.open)};
 const patch=(i,b)=>api('files/'+i,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).catch(()=>0);
@@ -478,7 +486,7 @@ $('#selbar').onclick=async e=>{const a=e.target.closest('button')?.dataset.a;if(
  if(a==='x'){clearSel();return render()}
  if(a==='fav'){const f=FAV();ids.forEach(i=>{if(!f.includes(i))f.push(i)});LS.mc_fav=JSON.stringify(f);toast('Starred');clearSel();return render()}
  if(a==='dl'){for(const i of ids)await dlFile(i);return}
- if(a==='mv')return moveFiles(ids);if(a==='trash')return trashFiles(ids);
+ if(a==='cut'||a==='copy')return clipSet(ids,a);if(a==='trash')return trashFiles(ids);
  if(a==='rest'){await Promise.all(ids.map(i=>patch(i,{trashed:false})));clearSel();toast('Restored');await loadTrash();return refresh()}
  if(a==='purge'){if(!await dlg({title:'Delete forever?',msg:ids.length+' file(s) cannot be recovered.',ok:'Delete',danger:true}))return;await Promise.all(ids.map(i=>api('files/'+i,{method:'DELETE'}).catch(()=>0)));clearSel();toast('Deleted');loadTrash()}};
 async function loadTrash(){S.loading=true;render();try{S.trash=(await api('files?q='+encodeURIComponent('trashed=true')+'&pageSize=200&fields=files(id,name,mimeType,size,createdTime,thumbnailLink,videoMediaMetadata(durationMillis))')).files}catch(e){toast(e.message)}S.loading=false;render()}
@@ -712,6 +720,24 @@ function vthumb(file){return new Promise(res=>{const v=document.createElement('v
   v.muted=true;v.preload='metadata';v.playsInline=true;v.src=u;setTimeout(()=>end(null),7000);v.onerror=()=>end(null);
   v.onloadedmetadata=()=>{v.currentTime=Math.min(2,(v.duration||2)*.1)};
   v.onseeked=()=>{try{const w=320,h=Math.round(w*(v.videoHeight||180)/(v.videoWidth||320)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(v,0,0,w,h);end({image:c.toDataURL('image/jpeg',.7).split(',')[1].replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),mimeType:'image/jpeg'})}catch{end(null)}}})}
+
+/* ---------- back button handling ---------- */
+function layerBack(){
+  if(!P.classList.contains('hide')){closePlayer();return true}
+  const m=$('#modal');if(!m.classList.contains('hide')){const no=$('#dNo');if(no)no.click();else{m.classList.add('hide');m.innerHTML='';m.onclick=null}return true}
+  if(S.selMode||S.sel.size){clearSel();render();return true}
+  if(S.q){S.q='';$('#search').value='';render();return true}
+  if(S.tab!=='all'){S.tab='all';clearSel();render();return true}
+  if(S.path.length>1){goPath(S.path.length-2);return true}
+  return false}
+let armed=0;
+function armBack(){if(armed)return;armed=1;if(history.state&&history.state.s)return;history.replaceState({b:1},'');history.pushState({s:1},'')}
+addEventListener('pointerdown',armBack,{once:true});
+addEventListener('popstate',async e=>{if(!armed||!e.state||!e.state.b)return;
+  if($('#app').classList.contains('hide')){armed=0;history.back();return}
+  if(layerBack()){history.pushState({s:1},'');return}
+  if(await dlg({title:'Exit Nebula?',msg:'Do you want to close the app?',ok:'Exit'})){armed=0;history.back();setTimeout(()=>{try{window.close()}catch{}toast('Press back once more to exit')},350)}
+  else history.pushState({s:1},'')});
 
 /* ---------- account menu ---------- */
 $('#avatar').onclick=()=>{
