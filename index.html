@@ -508,6 +508,26 @@ html[data-theme=light] .card{background:#fff;border-color:#00000012}
 html[data-theme=light] .ib,html[data-theme=light] .search{background-color:#ffffffcc}
 html[data-theme=light] .top{background:linear-gradient(var(--bg) 40%,transparent)}
 html[data-theme=light] .top .search,html[data-theme=light] input.search{background-image:var(--sico)!important;background-repeat:no-repeat!important;background-position:15px 50%!important;background-size:18px!important}
+
+/* ===================== Photo viewer ===================== */
+.pics{position:fixed;inset:0;z-index:74;background:#000;color:#fff;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
+.pfeed{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:scroll;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pfeed::-webkit-scrollbar{display:none}
+.pfeed.h{flex-direction:row;overflow-x:scroll;overflow-y:hidden;scroll-snap-type:x mandatory}
+.ps{position:relative;flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
+.pbg{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(42px) brightness(.5) saturate(1.4);transform:translateZ(0)}
+.pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:scale(1.03);transition:opacity .45s ease,transform .6s cubic-bezier(.2,.8,.2,1);-webkit-user-drag:none}
+.ps.ready .pimg{opacity:1;transform:none}
+.ps.loading .rspin{opacity:1}
+.ps.err .rerr{display:grid}
+.pshade{position:absolute;inset:0;background:linear-gradient(#000a 0,transparent 16%,transparent 58%,#000c 100%);pointer-events:none;transition:opacity .25s}
+.pics.show .ps.act .pimg{animation:kb var(--kb,4s) ease-out both}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.12) translate(-1.5%,-1%)}}
+.pics .rinfo,.pics .rside,.pics .rtop>*,.pics .rnav{transition:opacity .25s}
+.pics.hideui .rinfo,.pics.hideui .rside,.pics.hideui .pshade,.pics.hideui .rnav,.pics.hideui .rtop>*:not(#pEyeB){opacity:0;pointer-events:none}
+.pics.hideui #pEyeB{opacity:.4}
+.pfeed.h~.rnav button{transform:rotate(-90deg)}
+.pics .rscrim,.pics .rset{display:none}
 </style>
 </head>
 <body>
@@ -612,6 +632,11 @@ html[data-theme=light] .top .search,html[data-theme=light] input.search{backgrou
     <div class="row2 col"><span>Video size</span><div class="seg" id="rFit"><button data-v="auto">Auto</button><button data-v="fill">Fill</button><button data-v="fit">Fit</button></div></div>
     <div class="row2 col"><span>Speed</span><div class="seg" id="rRate"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button></div></div>
   </div>
+</div>
+<div id="pics" class="pics hide" aria-label="Photos">
+  <div class="pfeed" id="pFeed"></div>
+  <div class="rtop"><button class="rb" id="pxClose" aria-label="Close" data-ic="left"></button><div class="rt1">Photos<small id="pCount"></small></div><button class="rb" id="pDirB" aria-label="Scroll style"></button><button class="rb" id="pShowB" aria-label="Slideshow"></button><button class="rb" id="pEyeB" aria-label="Hide icons"></button></div>
+  <div class="rnav"><button id="pUp" aria-label="Previous" data-ic="up"></button><button id="pDn" aria-label="Next" data-ic="down"></button></div>
 </div>
 <input type="file" id="subPick" accept=".vtt,.srt" hidden>
 
@@ -1397,6 +1422,7 @@ addEventListener('resize',()=>{if(R.open&&R.i>=0)feed.scrollTop=R.i*feed.clientH
 const _lb=layerBack;
 layerBack=function(){
   if(R.open&&$('#modal').classList.contains('hide')){$('#rSet').classList.contains('open')?closeSet():closeReels();return true}
+  if(typeof PX!=='undefined'&&PX.open&&$('#modal').classList.contains('hide')){closePics();return true}
   return _lb();
 };
 
@@ -1474,6 +1500,11 @@ render=function(){_render.apply(this,arguments);try{extra();extra3()}catch(e){co
 const _av=$('#avatar').onclick;
 $('#avatar').onclick=function(){
   _av.apply(this,arguments);
+  const mv=$('#mVault');
+  if(mv&&!$('#mVLock')){
+    mv.insertAdjacentHTML('afterend',`<button id="mVLock">${ic('lock')} Vault lock: ${vLocked()?'On':'Off'}</button>`);
+    $('#mVLock').onclick=()=>{const m=$('#modal');m.classList.add('hide');m.innerHTML='';toggleVaultLock()};
+  }
   const b=$('#mAcc');if(!b)return;
   b.onclick=()=>{const m=$('#modal');m.classList.add('hide');m.innerHTML='';m.onclick=null;
     sheet('<h3>Accent color</h3><div class="sw">'+ACC.map((a,i)=>`<button data-a="sw" data-i="${i}" class="${(+LS.mc_acc||0)===i?'on':''}" aria-label="Accent ${i+1}" style="background:linear-gradient(135deg,${a[0]},${a[1]})"></button>`).join('')+'</div>',(a,d)=>{LS.mc_acc=+d.i;applyTheme();toast('Accent changed')});
@@ -1486,6 +1517,183 @@ consumeShared=async function(){
   await _cs.apply(this,arguments);
   if(/[?&]reels=/.test(location.search)){history.replaceState(null,'',location.pathname);openReels()}
 };
+
+/* ---------- Vault lock on/off ---------- */
+const vLocked=()=>!!LS.mc_vpin&&LS.mc_vnl!=='1';
+async function openVault(){
+  try{
+    if(S.folder!==S.root){S.folder=S.root;S.path=[S.path[0]];await refresh()}
+    let id=S.vault;
+    if(!id){id=(await api('files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'.vault',mimeType:FM,parents:[S.root]})})).id;S.vault=id}
+    S.tab='all';S.folder=id;S.path=[S.path[0],{id,name:'Private vault'}];S.loading=true;clearSel();refresh();
+  }catch(e){toast(e.message)}
+}
+const _vault=vault;
+vault=async function(){if(LS.mc_vnl==='1')return openVault();return _vault.apply(this,arguments)};
+async function toggleVaultLock(){
+  if(vLocked()){
+    const p=await dlg({title:'Turn off vault lock?',msg:'Enter your current PIN. After this the private vault opens without a PIN.',input:'password',ok:'Turn off',danger:true});
+    if(!p)return;
+    if(await vh(p)!==LS.mc_vpin)return toast('Wrong PIN');
+    LS.removeItem('mc_vpin');LS.mc_vnl='1';toast('Vault lock is off');
+  }else{
+    const p=await dlg({title:'Turn on vault lock',msg:'Choose a PIN (min 4 characters).',input:'password',ok:'Turn on'});
+    if(!p)return;if(p.length<4)return toast('PIN is too short');
+    LS.mc_vpin=await vh(p);LS.mc_vnl='0';toast('Vault lock is on');
+  }
+}
+
+/* ---------- Photo viewer: Feed (up/down) or Gallery (left/right) ---------- */
+const PX={open:false,list:[],i:-1,io:null,hide:false,show:0,timer:0,lastTap:0,tapT:0,fv:[],blobs:new Map()};
+const pfeed=$('#pFeed'),pslide=i=>pfeed.children[i],PINT=[3,5,8];
+function picList(startId){
+  let l=S.files.filter(f=>kind(f.mimeType)==='image');const q=S.q.toLowerCase();
+  if(q)l=l.filter(f=>f.name.toLowerCase().includes(q));
+  if(S.tab==='fav'){const fv=FAV();l=l.filter(f=>fv.includes(f.id))}
+  l=l.slice().sort(SORTS[S.sort]||SORTS.new);
+  if(startId&&!l.some(f=>f.id===startId)){const f=S.files.find(x=>x.id===startId);if(f)l.unshift(f)}
+  return l;
+}
+function pslideHTML(f,i){
+  const lk=PX.fv.includes(f.id);
+  return `<section class="ps" data-i="${i}" data-id="${f.id}"><div class="pbg"></div><img class="pimg" alt="" draggable="false" referrerpolicy="no-referrer"><div class="pshade"></div><div class="rspin"></div>
+<div class="rerr"><div>${ic('refresh')}<br>Couldn't load this photo.<br>Tap to retry</div></div>
+<div class="rinfo"><div class="rname">${esc(f.name.replace(/\.[^.]+$/,''))}</div><div class="rmeta">${[new Date(f.createdTime).toLocaleDateString(),bytes(f.size)].join(' · ')}</div></div>
+<div class="rside">
+<button class="ract${lk?' on':''}" data-a="like" aria-label="Like"><i>${ic('heart',lk)}</i><span>Like</span></button>
+<button class="ract" data-a="show" aria-label="Slideshow"><i>${ic(PX.show?'pause':'play')}</i><span>Slideshow</span></button>
+<button class="ract" data-a="more" aria-label="More"><i>${ic('more',1)}</i><span>More</span></button>
+</div></section>`;
+}
+async function loadPic(s,on){
+  const img=s.querySelector('.pimg'),f=PX.list[+s.dataset.i];if(!f)return;
+  if(on){
+    if(img.dataset.l==='1')return;img.dataset.l='1';s.classList.remove('err');s.classList.add('loading');
+    img.onload=()=>{s.classList.remove('loading');s.classList.add('ready')};
+    img.onerror=()=>{s.classList.remove('loading');s.classList.add('err');img.dataset.l='0'};
+    const u=thumb(f,2000);
+    if(u){img.src=u;s.querySelector('.pbg').style.backgroundImage=`url('${thumb(f,200)}')`}
+    else{try{await ensure();const r=await fetch(API+'files/'+f.id+'?alt=media',{headers:{Authorization:'Bearer '+S.token}});if(!r.ok)throw 0;const b=URL.createObjectURL(await r.blob());PX.blobs.set(f.id,b);img.src=b;s.querySelector('.pbg').style.backgroundImage=`url('${b}')`}catch{img.onerror()}}
+  }else{
+    if(img.dataset.l!=='1')return;img.dataset.l='0';img.removeAttribute('src');s.classList.remove('ready','loading');
+    const b=PX.blobs.get(f.id);if(b){URL.revokeObjectURL(b);PX.blobs.delete(f.id)}
+  }
+}
+function pscrollTo(i,smooth){
+  const h=pref.pdir==='h',o={behavior:smooth?'smooth':'auto'};
+  if(h)o.left=i*pfeed.clientWidth;else o.top=i*pfeed.clientHeight;
+  pfeed.scrollTo(o);
+}
+function pgo(i,smooth=true){if(i<0||i>=PX.list.length)return;pscrollTo(i,smooth)}
+function paintPTop(){
+  $('#pCount').textContent=PX.list.length?(PX.i+1)+' / '+PX.list.length:'';
+  $('#pDirB').innerHTML=ic('grid');
+  $('#pShowB').innerHTML=ic(PX.show?'pause':'play');$('#pShowB').classList.toggle('on',!!PX.show);
+  $('#pEyeB').innerHTML=ic(PX.hide?'eyeoff':'eye');$('#pEyeB').classList.toggle('on',PX.hide);
+}
+function pActive(i,force){
+  if(!PX.open||!PX.list[i]||(i===PX.i&&!force))return;
+  PX.i=i;
+  [...pfeed.children].forEach(s=>{const k=+s.dataset.i,d=Math.abs(k-i);s.classList.toggle('act',k===i);if(d<=2)loadPic(s,true);else if(d>6)loadPic(s,false)});
+  paintPTop();
+}
+function setHide(on){PX.hide=!!on;$('#pics').classList.toggle('hideui',PX.hide);paintPTop()}
+function toggleShow(on){
+  PX.show=on===undefined?!PX.show:on;
+  $('#pics').classList.toggle('show',!!PX.show);clearInterval(PX.timer);
+  pfeed.querySelectorAll('[data-a=show] i').forEach(e=>e.innerHTML=ic(PX.show?'pause':'play'));
+  if(PX.show){
+    const t=PINT[pref.pint||0]*1000;$('#pics').style.setProperty('--kb',t+'ms');
+    PX.timer=setInterval(()=>{PX.i+1<PX.list.length?pgo(PX.i+1):pgo(0,false)},t);
+    setHide(true);toast('Slideshow on · tap to show icons');
+  }
+  paintPTop();
+}
+function setDir(d){
+  pref.pdir=d;sp();const i=Math.max(0,PX.i);
+  pfeed.classList.toggle('h',d==='h');pscrollTo(i,false);
+  toast(d==='h'?'Gallery: swipe left / right':'Feed: swipe up / down');
+}
+function openPics(startId){
+  if(PX.open)return;
+  const l=picList(startId);if(!l.length)return toast('No photos yet');
+  PX.open=true;PX.list=l;PX.i=-1;PX.fv=FAV();PX.hide=false;PX.show=0;
+  $('#pics').classList.remove('hide','hideui','show');document.body.style.overflow='hidden';
+  pfeed.classList.toggle('h',pref.pdir==='h');
+  pfeed.innerHTML=l.map(pslideHTML).join('');
+  PX.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>=.6)pActive(+e.target.dataset.i)}),{root:pfeed,threshold:[.6]});
+  [...pfeed.children].forEach(s=>PX.io.observe(s));
+  const k=Math.max(0,l.findIndex(f=>f.id===startId));
+  pscrollTo(k,false);pActive(k,true);
+  if(!LS.mc_phint){LS.mc_phint=1;toast('Swipe to browse · tap to hide icons · double-tap to like')}
+}
+function closePics(){
+  if(!PX.open)return;PX.open=false;clearInterval(PX.timer);PX.show=0;
+  [...pfeed.children].forEach(s=>loadPic(s,false));if(PX.io)PX.io.disconnect();pfeed.innerHTML='';
+  $('#pics').classList.add('hide');document.body.style.overflow='';PX.list=[];PX.i=-1;render();
+}
+function pRemove(s){
+  const i=+s.dataset.i;PX.io.unobserve(s);loadPic(s,false);s.remove();PX.list.splice(i,1);
+  [...pfeed.children].forEach((x,k)=>x.dataset.i=k);
+  if(!PX.list.length)return closePics();
+  const n=Math.min(i,PX.list.length-1);PX.i=-1;pscrollTo(n,false);pActive(n,true);
+}
+function pheart(s,e){
+  const r=s.getBoundingClientRect(),h=document.createElement('div');
+  h.className='rheart';h.innerHTML=ic('heart',1);h.style.left=(e.clientX-r.left)+'px';h.style.top=(e.clientY-r.top)+'px';
+  s.appendChild(h);setTimeout(()=>h.remove(),900);
+}
+function picMenu(s){
+  const id=s.dataset.id,f=S.files.find(x=>x.id===id);if(!f)return;
+  sheet(`<h3>${esc(f.name)}</h3>
+<button data-a="dir">${ic('grid')} Scroll style: ${pref.pdir==='h'?'Gallery (left / right)':'Feed (up / down)'}</button>
+<button data-a="spd">${ic('repeat')} Slideshow speed: ${PINT[pref.pint||0]}s</button>
+<button data-a="orig">${ic('full')} Open original (zoom)</button>
+<button data-a="dl">${ic('download')} Download</button>
+<button data-a="sh">${ic('share')} Share link</button>
+<button data-a="ren">${ic('file')} Rename</button>
+<button data-a="del" style="color:var(--red)">${ic('trash')} Move to Trash</button>`,async a=>{
+    if(a==='dir')setDir(pref.pdir==='h'?'v':'h');
+    else if(a==='spd'){pref.pint=((pref.pint||0)+1)%PINT.length;sp();toast('Slideshow: '+PINT[pref.pint]+'s per photo');if(PX.show){toggleShow(false);toggleShow(true)}}
+    else if(a==='orig'){closePics();_openFile(id)}
+    else if(a==='dl')dlFile(id);
+    else if(a==='sh')shareLink(id);
+    else if(a==='ren'){await renFile(id);const n=s.querySelector('.rname');if(n)n.textContent=f.name.replace(/\.[^.]+$/,'')}
+    else if(a==='del'){await trashFiles([id]);if(PX.open&&!S.files.some(x=>x.id===id)&&s.isConnected)pRemove(s)}
+  });
+}
+pfeed.addEventListener('click',e=>{
+  const s=e.target.closest('.ps');if(!s)return;
+  const b=e.target.closest('[data-a]');
+  if(b){const a=b.dataset.a;if(a==='like')like(s);else if(a==='show')toggleShow();else if(a==='more')picMenu(s);return}
+  if(s.classList.contains('err')){const im=s.querySelector('.pimg');im.dataset.l='0';loadPic(s,true);return}
+  const now=Date.now();
+  if(now-PX.lastTap<280){clearTimeout(PX.tapT);PX.lastTap=0;pheart(s,e);like(s,true);return}
+  PX.lastTap=now;PX.tapT=setTimeout(()=>{PX.lastTap=0;setHide(!PX.hide)},260);
+});
+$('#pxClose').onclick=closePics;
+$('#pDirB').onclick=()=>setDir(pref.pdir==='h'?'v':'h');
+$('#pShowB').onclick=()=>toggleShow();
+$('#pEyeB').onclick=()=>setHide(!PX.hide);
+$('#pUp').onclick=()=>pgo(PX.i-1);$('#pDn').onclick=()=>pgo(PX.i+1);
+addEventListener('keydown',e=>{
+  if(!PX.open||e.ctrlKey||e.metaKey||e.target.matches('input,textarea,select'))return;
+  const k=e.key,s=pslide(PX.i);
+  if(k==='Escape')closePics();
+  else if(k==='ArrowDown'||k==='ArrowRight'||k==='j'){e.preventDefault();pgo(PX.i+1)}
+  else if(k==='ArrowUp'||k==='ArrowLeft'||k==='k'){e.preventDefault();pgo(PX.i-1)}
+  else if(k===' '){e.preventDefault();toggleShow()}
+  else if(k==='l'&&s)like(s);else if(k==='f'||k==='h')setHide(!PX.hide);
+});
+addEventListener('resize',()=>{if(PX.open&&PX.i>=0)pscrollTo(PX.i,false)});
+/* photo taps open the new viewer; "Open original" keeps the classic zoom viewer */
+const _openFile=openFile;
+openFile=function(id){
+  const f=S.files.find(x=>x.id===id);
+  if(f&&kind(f.mimeType)==='image'&&S.tab!=='trash'&&P.classList.contains('hide'))return openPics(id);
+  return _openFile.apply(this,arguments);
+};
+
 })();
 </script>
 </body>
