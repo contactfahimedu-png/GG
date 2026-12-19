@@ -385,6 +385,12 @@ html[data-theme=light] .menu button{background:#0000000a}
 html[data-theme=light] .sheet:before{background:#0003}
 html[data-theme=light] .quota{background:#ffffffcc}
 html[data-theme=light] .stile{box-shadow:0 8px 20px #0002}
+
+/* Reels clear mode: hide every icon/label, keep scrolling */
+.rside,.rinfo,.rshade,.rtop>*,.rnav,.rbar{transition:opacity .25s}
+.reels.clear .rside,.reels.clear .rinfo,.reels.clear .rshade,.reels.clear .rnav,.reels.clear .rtop>*:not(#rClearB){opacity:0;pointer-events:none}
+.reels.clear .rbar{opacity:.3}
+.reels.clear #rClearB{opacity:.4}
 </style>
 </head>
 <body>
@@ -475,11 +481,12 @@ html[data-theme=light] .stile{box-shadow:0 8px 20px #0002}
 </div>
 <div id="reels" class="reels hide" aria-label="Reels">
   <div class="rfeed" id="rFeed"></div>
-  <div class="rtop"><button class="rb" id="rClose" aria-label="Close" data-ic="left"></button><div class="rt1">Reels<small id="rCount"></small></div><button class="rb" id="rShufB" aria-label="Shuffle" data-ic="shuffle"></button><button class="rb" id="rSetB" aria-label="Reels settings" data-ic="sliders"></button></div>
+  <div class="rtop"><button class="rb" id="rClose" aria-label="Close" data-ic="left"></button><div class="rt1">Reels<small id="rCount"></small></div><button class="rb" id="rClearB" aria-label="Clear mode" data-ic="eye"></button><button class="rb" id="rShufB" aria-label="Shuffle" data-ic="shuffle"></button><button class="rb" id="rSetB" aria-label="Reels settings" data-ic="sliders"></button></div>
   <div class="rnav"><button id="rUp" aria-label="Previous" data-ic="up"></button><button id="rDn" aria-label="Next" data-ic="down"></button></div>
   <div class="rscrim hide" id="rScrim"></div>
   <div class="rset" id="rSet">
     <div class="grab"></div><h4>Reels settings</h4>
+    <label class="row2"><span>Clear mode<small>Hide all icons and text, just scroll (key: C)</small></span><input type="checkbox" class="tg" id="rClear"></label>
     <label class="row2"><span>Auto-play next<small>Move on when a video ends (off = loop)</small></span><input type="checkbox" class="tg" id="rAuto"></label>
     <label class="row2"><span>Shuffle<small>Random order every time</small></span><input type="checkbox" class="tg" id="rShuf"></label>
     <label class="row2"><span>Portrait videos only<small>Hide wide / landscape videos</small></span><input type="checkbox" class="tg" id="rPort"></label>
@@ -509,7 +516,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const bytes=n=>{n=+n||0;const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]};
 const kind=m=>!m?'file':m.startsWith('video')?'video':m.startsWith('audio')?'audio':m.startsWith('image')?'image':'file';
 const isM=f=>['video','audio'].includes(kind(f.mimeType));
-const IC={home:'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',video:'M23 7l-7 5 7 5V7z M3 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',music:'M9 18V5l12-2v13 M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',image:'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21',file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6',star:'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z',trash:'M3 6h18 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6',close:'M18 6L6 18 M6 6l12 12',play:'M6 4l14 8-14 8z',pause:'M6 4h4v16H6z M14 4h4v16h-4z',prev:'M19 20L9 12l10-8z M5 19V5',next:'M5 4l10 8-10 8z M19 5v14',volume:'M11 5L6 9H2v6h4l5 4z M15.5 8.5a5 5 0 0 1 0 7',mute:'M11 5L6 9H2v6h4l5 4z M22 9l-6 6 M16 9l6 6',sliders:'M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6',download:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3',full:'M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3',pip:'M21 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4 M13 13h8v8h-8z',lock:'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',check:'M5 12l5 5 9-10',select:'M4 4h16v16H4z M8 12l3 3 5-6',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',camera:'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',shuffle:'M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5',repeat:'M17 1l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 23l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3',moon:'M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z',copy:'M9 9h11v11H9z M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',scissors:'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.1 15.9 M14.5 14.5L20 20 M8.1 8.1L12 12',clipboard:'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M9 2h6v4H9z',grid:'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z',refresh:'M3 12a9 9 0 0 1 15-6.7L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-15 6.7L3 16 M3 21v-5h5',heart:'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z',more:'M12 7a1.6 1.6 0 1 0 0-3.2A1.6 1.6 0 0 0 12 7z M12 13.6a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z M12 20.2a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z',share:'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M16 6l-4-4-4 4 M12 2v13',reel:'M7 3h10a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z M10 8.5l5 3.5-5 3.5z',plus:'M12 5v14 M5 12h14',left:'M15 18l-6-6 6-6',up:'M18 15l-6-6-6 6',down:'M6 9l6 6 6-6',user:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'};
+const IC={home:'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',video:'M23 7l-7 5 7 5V7z M3 5h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',music:'M9 18V5l12-2v13 M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',image:'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21',file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6',star:'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8 5.8 21.1 7 14.2 2 9.3l6.9-1z',trash:'M3 6h18 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6',close:'M18 6L6 18 M6 6l12 12',play:'M6 4l14 8-14 8z',pause:'M6 4h4v16H6z M14 4h4v16h-4z',prev:'M19 20L9 12l10-8z M5 19V5',next:'M5 4l10 8-10 8z M19 5v14',volume:'M11 5L6 9H2v6h4l5 4z M15.5 8.5a5 5 0 0 1 0 7',mute:'M11 5L6 9H2v6h4l5 4z M22 9l-6 6 M16 9l6 6',sliders:'M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6',download:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3',full:'M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3',pip:'M21 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4 M13 13h8v8h-8z',lock:'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',check:'M5 12l5 5 9-10',select:'M4 4h16v16H4z M8 12l3 3 5-6',folder:'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',camera:'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',shuffle:'M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5',repeat:'M17 1l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 23l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3',moon:'M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z',copy:'M9 9h11v11H9z M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',scissors:'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.1 15.9 M14.5 14.5L20 20 M8.1 8.1L12 12',clipboard:'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M9 2h6v4H9z',grid:'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z',refresh:'M3 12a9 9 0 0 1 15-6.7L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-15 6.7L3 16 M3 21v-5h5',heart:'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z',more:'M12 7a1.6 1.6 0 1 0 0-3.2A1.6 1.6 0 0 0 12 7z M12 13.6a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z M12 20.2a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z',share:'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M16 6l-4-4-4 4 M12 2v13',reel:'M7 3h10a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z M10 8.5l5 3.5-5 3.5z',plus:'M12 5v14 M5 12h14',left:'M15 18l-6-6 6-6',up:'M18 15l-6-6-6 6',down:'M6 9l6 6 6-6',eye:'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',eyeoff:'M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94 M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19 M14.12 14.12a3 3 0 1 1-4.24-4.24 M1 1l22 22',user:'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'};
 const ic=(n,f)=>`<svg class="i" viewBox="0 0 24 24"${f||n==='play'||n==='pause'?' fill="currentColor"':''}><path d="${IC[n]}"/></svg>`;
 document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
 const icon={video:ic('video'),audio:ic('music'),image:ic('image'),file:ic('file')};
@@ -1228,7 +1235,9 @@ feed.addEventListener('pointerup',endSeek);feed.addEventListener('pointercancel'
 /* ---------- settings sheet ---------- */
 function openSet(){paintSet();$('#rSet').classList.add('open');$('#rScrim').classList.remove('hide')}
 function closeSet(){$('#rSet').classList.remove('open');$('#rScrim').classList.add('hide')}
-function paintSet(){
+function paintClear(){$('#reels').classList.toggle('clear',!!pref.rclear);$('#rClearB').innerHTML=ic(pref.rclear?'eyeoff':'eye');$('#rClearB').classList.toggle('on',!!pref.rclear);$('#rClear').checked=!!pref.rclear}
+function setClear(on){pref.rclear=on?1:0;sp();paintClear();toast(on?'Clear mode on – icons hidden':'Clear mode off')}
+function paintSet(){paintClear();
   $('#rAuto').checked=!!pref.rauto;$('#rShuf').checked=!!pref.rshuf;$('#rPort').checked=!!pref.rport;$('#rSave').checked=!!pref.rsave;
   document.querySelectorAll('#rFit button').forEach(b=>b.classList.toggle('on',b.dataset.v===(pref.rfit||'auto')));
   document.querySelectorAll('#rRate button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(pref.rrate||1)));
@@ -1238,6 +1247,8 @@ function rebuild(){const id=R.list[R.i]&&R.list[R.i].id;if(!build(id))closeReels
 $('#rAuto').onchange=e=>{pref.rauto=e.target.checked?1:0;sp();feed.querySelectorAll('video').forEach(v=>v.loop=!pref.rauto)};
 $('#rShuf').onchange=e=>{pref.rshuf=e.target.checked?1:0;sp();paintTop();rebuild()};
 $('#rPort').onchange=e=>{pref.rport=e.target.checked?1:0;sp();rebuild()};
+$('#rClear').onchange=e=>setClear(e.target.checked);
+$('#rClearB').onclick=()=>setClear(!pref.rclear);
 $('#rSave').onchange=e=>{pref.rsave=e.target.checked?1:0;sp()};
 $('#rFit').onclick=e=>{const v=e.target.dataset.v;if(!v)return;pref.rfit=v;sp();paintSet();[...feed.children].forEach(applyFit)};
 $('#rRate').onclick=e=>{const v=e.target.dataset.v;if(v)setRate(+v)};
@@ -1256,7 +1267,7 @@ addEventListener('keydown',e=>{
   if(k==='ArrowDown'||k==='j'){e.preventDefault();goTo(R.i+1)}
   else if(k==='ArrowUp'||k==='k'){e.preventDefault();goTo(R.i-1)}
   else if(k===' '){e.preventDefault();toggle(s)}
-  else if(k==='m')sound();else if(k==='l'&&s)like(s);
+  else if(k==='c')setClear(!pref.rclear);else if(k==='m')sound();else if(k==='l'&&s)like(s);
   else if(k==='ArrowRight'&&v){e.preventDefault();v.currentTime=Math.min(v.duration||1e9,v.currentTime+5)}
   else if(k==='ArrowLeft'&&v){e.preventDefault();v.currentTime=Math.max(0,v.currentTime-5)}
 });
